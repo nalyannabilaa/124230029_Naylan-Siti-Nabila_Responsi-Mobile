@@ -1,0 +1,60 @@
+//digunkan untuk splash page dan cek sesi otomatis
+import 'package:flutter/material.dart';
+import '../service/session_manager.dart';
+
+class SplashPage extends StatefulWidget {
+  const SplashPage({super.key});
+
+  @override
+  State<SplashPage> createState() => _SplashPageState();
+}
+
+class _SplashPageState extends State<SplashPage> {
+  @override
+  void initState() {
+    super.initState();
+    _initApp();
+    
+  }
+  
+  Future<void> _initApp() async {
+
+    await _checkSession();
+  }
+
+  Future<void> _checkSession() async {
+    try {
+      final session = await SessionManager.getUserSession();
+      await Future.delayed(const Duration(seconds: 2)); // splash animasi
+
+      if (!mounted) return;
+
+      if (session != null &&
+          session['username'] != null) {
+        print(
+          'Session found: ${session['username']}',
+        ); // Debug print
+        Navigator.pushReplacementNamed(
+          context,
+          '/list',
+          arguments: {
+            'username': session['username'],
+          },
+        );
+      } else {
+        print('No valid session found'); // Debug print
+        Navigator.pushReplacementNamed(context, '/login');
+      }
+    } catch (e) {
+      print('Error checking session: $e'); // Debug print
+      Navigator.pushReplacementNamed(context, '/login');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(
+      body: Center(child: CircularProgressIndicator(color: Color(0xFF4A8273))),
+    );
+  }
+}

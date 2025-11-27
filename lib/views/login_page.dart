@@ -1,0 +1,299 @@
+//digunakan untuk menampilkan halaman login kepada pengguna, memungkinkan mereka untuk memasukkan data yang sudah di daftarkan
+// mengakses aplikasi jika berhasil
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import '../../service/local_storage.dart';
+import 'registrasi_page.dart';
+import '../service/session_manager.dart';
+import 'custom_snackbar.dart';
+
+class LoginPage extends StatefulWidget {
+  const LoginPage({super.key});
+
+  @override
+  State<LoginPage> createState() => _LoginPageState();
+}
+
+class _LoginPageState extends State<LoginPage> {
+  final usernameC = TextEditingController();
+  final passwordC = TextEditingController();
+  bool _obscurePassword = true;
+  bool _isLoading = false;
+
+  Future<void> _login() async {
+    if (usernameC.text.isEmpty || passwordC.text.isEmpty) {
+      CustomSnackbar.show(
+        context,
+        "Masukkan username dan password!",
+        type: SnackbarType.error,
+      );
+      return;
+    }
+
+    // Set loading
+    setState(() {
+      _isLoading = true;
+    });
+
+    final result = await LocalStorageService.loginUser(
+      username: usernameC.text.trim(),
+      password: passwordC.text,
+    );
+
+    setState(() {
+      _isLoading = false;
+    });
+
+    if (result['success']) {
+      await SessionManager.saveUserSession(
+        username: usernameC.text.trim(),
+      );
+      CustomSnackbar.show(
+        context,
+        "Login Berhasil! Selamat datang ${usernameC.text}!",
+        type: SnackbarType.success,
+      );
+
+      // Navigate ke home page
+      Future.delayed(const Duration(milliseconds: 500), () {
+        if (mounted) {
+          Navigator.pushReplacementNamed(
+            context,
+            '/list',
+            arguments: {
+              'username': usernameC.text.trim(),
+            },
+          );
+        }
+      });
+    } else {
+      CustomSnackbar.show(
+        context,
+        result['message'] ?? "Login Gagal!",
+        type: SnackbarType.error,
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    usernameC.dispose();
+    passwordC.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color.fromARGB(255, 131, 75, 10), Color.fromARGB(255, 255, 227, 189)],
+          ),
+        ),
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 24.0),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  // Logo MAPALA
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: const BoxDecoration(
+                      color: Color.fromARGB(0, 255, 255, 255),
+                      shape: BoxShape.circle,
+                    ),
+                    child: ClipOval(
+                      child: Image.asset(
+                        'assets/images/logo_salad.png',
+                        width: 200,
+                        height: 200,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 10),
+
+                  // Title
+                  Text(
+                    'Mija Resturant',
+                    style: GoogleFonts.poppins(
+                      fontSize: 36,
+                      fontWeight: FontWeight.bold,
+                      color: const Color.fromARGB(255, 255, 255, 255),
+                      letterSpacing: 2,
+                    ),
+                  ),
+                  Text(
+                    'Menu Lezat Setiap Hari',
+                    style: GoogleFonts.poppins(
+                      fontSize: 18,
+                      color: Colors.white70,
+                      letterSpacing: 1,
+                    ),
+                  ),
+
+                  const SizedBox(height: 50),
+
+                  // Username Field
+                  Container(
+                    decoration: BoxDecoration(
+                      color: const Color.fromARGB(255, 255, 255, 255),
+                      borderRadius: BorderRadius.circular(15),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Colors.black12,
+                          blurRadius: 10,
+                          offset: Offset(0, 5),
+                        ),
+                      ],
+                    ),
+                    child: TextField(
+                      controller: usernameC,
+                      decoration: InputDecoration(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 16,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(15),
+                          borderSide: BorderSide.none,
+                        ),
+                        hintText: 'Username',
+                        hintStyle: TextStyle(color: Colors.grey[400]),
+                        prefixIcon: const Icon(
+                          Icons.person_outline,
+                          color: const Color.fromARGB(255, 119, 69, 7),
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  // Password Field
+                  Container(
+                    decoration: BoxDecoration(
+                      color: const Color.fromARGB(255, 255, 255, 255),
+                      borderRadius: BorderRadius.circular(15),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Colors.black12,
+                          blurRadius: 10,
+                          offset: Offset(0, 5),
+                        ),
+                      ],
+                    ),
+                    child: TextField(
+                      controller: passwordC,
+                      obscureText: _obscurePassword,
+                      decoration: InputDecoration(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 16,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(15),
+                          borderSide: BorderSide.none,
+                        ),
+                        hintText: 'Password',
+                        hintStyle: TextStyle(color: Colors.grey[400]),
+                        prefixIcon: const Icon(
+                          Icons.lock_outline,
+                          color: const Color.fromARGB(255, 119, 69, 7),
+                        ),
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            _obscurePassword
+                                ? Icons.visibility_off
+                                : Icons.visibility,
+                            color: Colors.grey[600],
+                          ),
+                          onPressed: () {
+                            setState(() {
+                              _obscurePassword = !_obscurePassword;
+                            });
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 35),
+
+                  // Login Button
+                  SizedBox(
+                    width: double.infinity,
+                    height: 55,
+                    child: ElevatedButton(
+                      onPressed: _isLoading ? null : _login,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color.fromARGB(255, 119, 69, 7),
+                        foregroundColor: Colors.white,
+                        elevation: 5,
+                        shadowColor: Colors.black38,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(15),
+                        ),
+                        disabledBackgroundColor: Colors.grey,
+                      ),
+                      child: _isLoading
+                          ? const SizedBox(
+                              height: 24,
+                              width: 24,
+                              child: CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 2,
+                              ),
+                            )
+                          : const Text(
+                              'LOGIN',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 1.5,
+                              ),
+                            ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  // Register Link
+                  TextButton(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const RegisterPage()),
+                      );
+                    },
+                    child: Text(
+                      'Belum punya akun? Daftar di sini!',
+                      style: GoogleFonts.poppins(color: Colors.white70),
+                    ),
+                  ),
+
+                  const SizedBox(height: 10),
+
+                  // Footer Text
+                  Text(
+                    'Rasakan kenikmatan petualangan kuliner bersama kami!',
+                    style: GoogleFonts.poppins(
+                      color: Colors.white70,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
